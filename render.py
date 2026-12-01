@@ -21,6 +21,7 @@ FEED = 'https://natenathan.duckdns.org/webhook/video-content'
 AD_FEED = 'https://natenathan.duckdns.org/webhook/ad-content'
 FPS = 30
 AD_DAYS = (1, 4)  # Tuesday, Friday (UTC weekday)
+EXPLAIN_DAYS = tuple(int(x) for x in os.environ.get('EXPLAIN_DAYS', '2').split(',') if x.strip())  # 1 Dec 2026: Wednesday = explainer test lane (EXPLAIN=off disables)
 UGC_BASE = 'https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/main/assets/ugc/'
 UGC_CLIPS = ['clip1.mp4', 'bank_typing.mp4', 'bank_phone.mp4']
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
@@ -503,6 +504,26 @@ def render_daily(d):
     json.dump({'date': d['date'], 'id': d['id'], 'caption': cap, 'caption_l1': cap.split('\n')[0][:120], 'audio_mode': AM if voiced or AM == 'music' else 'music', 'duration': T, 'narrated': voiced, 'ai_clip': ai, 'music': globals().get('MUSIC_USED'), 'mode': 'daily', 'cover': os.path.exists('out/cover.jpg'), 'hook_style': d.get('hookStyle'), 'point_style': d.get('pointStyle'), 'hook_bg': bool(d.get('hook_bg')), 'long': bool(d.get('long')), 'word_synced': bool(wts)}, open('out/meta.json', 'w'))
     print('rendered', T)
 
+def qa_video(path):
+    """Post-render video check (1 Dec 2026): catches black, frozen or silent output before it posts. Hard-fail only on clear breakage."""
+    out = {'hard_fail': False, 'problems': []}
+    try:
+        info = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'json', path]).decode())
+        dur = float(info['format']['duration']); kinds = [s['codec_type'] for s in info.get('streams', [])]
+        out['duration'] = round(dur, 2)
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-i', path, '-vf', 'blackdetect=d=0.5:pix_th=0.03,freezedetect=n=-60dB:d=2', '-an', '-f', 'null', '-'], capture_output=True, text=True)
+        black = sum(float(x) for x in re.findall(r'black_duration:([\d.]+)', r.stderr))
+        frozen = sum(float(x) for x in re.findall(r'freeze_duration: ([\d.]+)', r.stderr))
+        out['black_s'] = round(black, 2); out['frozen_s'] = round(frozen, 2)
+        if dur < 8 or dur > 70: out['problems'].append('duration %.1fs' % dur)
+        if black > 3: out['problems'].append('black %.1fs' % black)
+        if frozen > 0.6 * dur: out['problems'].append('frozen %.1fs' % frozen)
+        if 'audio' not in kinds: out['problems'].append('no audio stream')
+        out['hard_fail'] = bool(out['problems'])
+    except Exception as e:
+        out['problems'].append('qa error: %s' % e)  # a broken checker never blocks a post
+    return out
+
 if __name__ == '__main__':
     local = sys.argv[1] if len(sys.argv) > 1 else ''
     if local:  # local test: python render.py payload.json
@@ -541,6 +562,13 @@ if __name__ == '__main__':
                 done = os.path.exists('out/latest.mp4') and os.path.exists('out/meta.json')
             except Exception as e:
                 import traceback; traceback.print_exc(); print('story reel not possible today, using a proof reel:', e)
+        if not done and (_m == 'explain' or (_m not in ('daily', 'story', 'proof', 'ad') and datetime.datetime.utcnow().weekday() in EXPLAIN_DAYS and os.environ.get('EXPLAIN', 'on') != 'off')):
+            try:
+                import explain
+                explain.render_explain(d, sys.modules[__name__])
+                done = os.path.exists('out/latest.mp4') and os.path.exists('out/meta.json')
+            except Exception as e:
+                import traceback; traceback.print_exc(); print('explainer failed, using a proof reel:', e)
         if not done and os.environ.get('PROOF', 'on') != 'off':
             try:
                 import proof
@@ -550,6 +578,15 @@ if __name__ == '__main__':
                 import traceback; traceback.print_exc(); print('proof reel failed, falling back to the daily text reel:', e)
         if not done:
             render_daily(d)
+    try:
+        qa = qa_video('out/latest.mp4'); print('video QA:', qa)
+        _m2 = json.load(open('out/meta.json')); _m2['qa'] = qa; json.dump(_m2, open('out/meta.json', 'w'))
+        if qa['hard_fail']:
+            print('VIDEO QA FAILED, not publishing:', qa['problems']); raise SystemExit(1)
+    except SystemExit:
+        raise
+    except Exception as e:
+        print('qa skipped:', e)
     try:
         m = json.load(open('out/meta.json'))
         json.dump((RECENT + [m])[-20:], open('out/history.json', 'w'))

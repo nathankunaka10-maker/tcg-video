@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'ad, story, proof, daily, or empty for auto (Tue/Fri ad, Wed/Sun story, other days proof)'
+        description: 'ad, story, proof, explain, daily, or empty for auto (Tue/Fri ad, Wed explainer test lane, other days proof)'
         required: false
         default: ''
       audio_mode:

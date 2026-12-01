@@ -1,0 +1,94 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;background:#0b1220;color:#fff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden;position:relative}
+#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(55,65,81,.25) 2px,transparent 2px),linear-gradient(90deg,rgba(55,65,81,.25) 2px,transparent 2px);background-size:90px 90px}
+#glow{position:absolute;width:1300px;height:1300px;border-radius:50%;background:radial-gradient(circle,rgba(6,182,212,.30),rgba(6,182,212,0) 62%);left:-110px;top:-200px}
+.abs{position:absolute}
+.node{position:absolute;border-radius:30px;border:4px solid #374151;background:#111a2b;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900}
+.lab{font-size:30px;letter-spacing:.2em;color:#9ca3af;font-weight:800}
+#clock{position:absolute;left:0;right:0;top:470px;text-align:center;font-size:250px;font-weight:200;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#cust{left:60px;top:250px;width:200px;height:200px;border-radius:50%;border:6px solid #22d3ee;box-shadow:0 0 70px rgba(34,211,238,.5)}
+#you{left:620px;top:210px;width:400px;height:280px}
+#comp{left:620px;top:800px;width:400px;height:260px;opacity:0}
+.badge{position:absolute;border-radius:99px;font-weight:900;padding:10px 24px;font-size:34px}
+#dot{position:absolute;width:44px;height:44px;border-radius:50%;background:#22d3ee;box-shadow:0 0 40px #22d3ee;left:0;top:0}
+#ntf{left:60px;top:100px;width:520px;background:rgba(245,247,250,.97);color:#0b1220;border-radius:34px;padding:22px 30px;font-size:34px;font-weight:800;opacity:0}
+#cap{position:absolute;left:60px;right:60px;top:1230px;height:420px;display:flex;align-items:center;justify-content:center;text-align:center}
+#capt{font-weight:900;text-transform:uppercase;letter-spacing:-.02em;line-height:1.02;font-size:104px;text-shadow:0 8px 40px rgba(0,0,0,.6)}
+#capt .hl{color:#22d3ee}
+.wm{position:absolute;left:0;right:0;bottom:90px;text-align:center;font-size:34px;font-weight:800;color:#9ca3af}.wm b{color:#06b6d4}
+#cta{position:absolute;inset:0;background:#0b1220;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;text-align:center;padding:0 80px}
+#pb{position:absolute;left:0;top:0;height:10px;background:#06b6d4}
+</style></head><body>
+<div id="grid"></div><div id="glow"></div><div id="pb"></div>
+<svg class="abs" width="1080" height="1180" style="left:0;top:0">
+ <path id="p1" d="M260 350 L620 350" stroke="#374151" stroke-width="6" fill="none" stroke-dasharray="14 12"/>
+ <path id="p2" d="M200 450 C 200 800, 400 930, 620 930" stroke="#374151" stroke-width="6" fill="none" stroke-dasharray="14 12" opacity="0"/>
+</svg>
+<div class="node" id="cust"><div style="font-size:64px">&#9993;</div></div>
+<div class="abs lab" style="left:60px;top:462px;width:200px;text-align:center">CUSTOMER</div>
+<div class="node" id="you"><div class="lab">YOUR INBOX</div><div id="youmsg" style="font-size:44px;margin-top:14px;text-align:center;line-height:1.1"></div></div>
+<div class="node" id="comp"><div class="lab">COMPETITOR</div><div id="compmsg" style="font-size:44px;margin-top:14px;color:#9ca3af;text-align:center;line-height:1.1"></div></div>
+<div class="badge" id="unread" style="left:880px;top:180px;background:#ff3b5c;opacity:0">1 unread</div>
+<div class="badge" id="late" style="left:420px;top:820px;background:#ff3b5c;font-size:50px;opacity:0;transform:rotate(-6deg)">TOO LATE</div>
+<div class="badge" id="booked" style="left:420px;top:820px;background:#22d3ee;color:#0b1220;font-size:50px;opacity:0">BOOKED</div>
+<div class="abs" id="ntf"><div style="font-size:26px;color:#6b7280;letter-spacing:.1em">NEW ENQUIRY</div><span id="msg"></span></div>
+<div id="clock">--:--</div><div class="abs" style="left:60px;top:40px;font-size:26px;letter-spacing:.2em;font-weight:900;color:#9ca3af">EXAMPLE SCENARIO</div>
+<div class="abs" id="clab" style="left:0;right:0;top:745px;text-align:center;font-size:34px;letter-spacing:.2em;font-weight:800;color:#9ca3af"></div>
+<div id="dot"></div>
+<div id="cap"><div id="capt"></div></div>
+<div class="wm">the<b>copygrind3r</b></div>
+<div id="cta"><div style="font-size:92px;font-weight:900;line-height:1.05">Want this running on your enquiries?</div>
+<div style="margin-top:56px;background:#22d3ee;color:#0b1220;font-weight:900;font-size:78px;padding:34px 70px;border-radius:24px">Comment AUDIT</div>
+<div style="margin-top:50px;font-size:40px;color:#9ca3af;font-weight:700;line-height:1.3">I show you where your enquiries get stuck.<br>Nothing is sent without your OK.</div></div>
+<script>
+const C=(x,a=0,b=1)=>Math.min(Math.max(x,a),b),R=(t,a,b)=>C((t-a)/(b-a)),E=x=>1-Math.pow(1-x,3);
+const $=id=>document.getElementById(id);
+const CFG=window.CFG;const CAPS=CFG.beats.filter(b=>b.cap).map(b=>[b.a,b.b,b.cap]);const M0=CFG.m0,M1=CFG.m0+2,M2=CFG.m2+1440;document.getElementById('msg').textContent=CFG.msg;
+const fmt=m=>{m=Math.floor(m);const h=Math.floor(m/60)%24,mm=m%60;return String(h).padStart(2,'0')+':'+String(mm).padStart(2,'0')};
+function place(x,y){const d=$('dot');d.style.left=(x-22)+'px';d.style.top=(y-22)+'px'}
+function pt(p,a,b){return [a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p]}
+function render(t){
+ $('pb').style.width=(t/19*1080)+'px';
+ // notification
+ const n=E(R(t,0.3,0.9));$('ntf').style.opacity=t<3.8?n:Math.max(0,1-R(t,3.8,4.2));$('ntf').style.transform=`translateY(${(1-n)*-40}px)`;
+ // phase flags
+ const A=t<9.0;        // loss story
+ const B=t>=9.0&&t<15; // fix story
+ // clock
+ let ck;
+ if(t<4)ck=M0; else if(t<8.5)ck=M0+(M2-M0)*E(R(t,4,8.5)); else if(t<9)ck=M2; else if(t<10)ck=M0; else if(t<12.5)ck=M0+2*E(R(t,10,12)); else ck=M1;
+ $('clock').textContent=fmt(ck);
+ $('clock').style.color=(t>=8.5&&t<9.0)||(t>=6.7&&t<9)?'#ff3b5c':'#fff';
+ $('clab').textContent=t<4?'':(t<9?'NEXT MORNING':(t<15?'SAME ENQUIRY, WITH A SYSTEM':''));
+ // dot position customer -> you at start
+ const c=[160,350];
+ if(t<0.9){place(c[0],c[1]);$('dot').style.opacity=0}
+ else if(t<4.2){const p=E(R(t,0.9,2.2));const q=pt(p,[260,350],[620,350]);place(q[0],q[1]);$('dot').style.opacity=1-R(t,2.2,2.5)}
+ // competitor path
+ const showComp=t>=4.2&&t<9.0;
+ $('p2').setAttribute('opacity',showComp?1:0);$('comp').style.opacity=showComp?E(R(t,4.2,4.8)):(t<9.3?Math.max(0,1-R(t,9.0,9.3)):0);
+ $('compmsg').textContent=t>5.2?'Replied '+fmt(M1):'';
+ if(t>=4.2&&t<9.0){const p=E(R(t,5.2,6.6));const x=200+420*p,y=450+480*Math.sin(p*Math.PI/2)*1; place(200+(620-200)*p,450+(930-450)*p);$('dot').style.opacity=t>=5.2?1:0}
+ // you box
+ $('unread').style.opacity=(t>=4.4&&t<9)?1:0;$('unread').style.transform=`scale(${1+0.08*Math.sin(t*8)})`;
+ $('youmsg').innerHTML=t<9?(t>=6.7&&t<8.8?'Replied '+fmt(M2):''):(t>=11?(t<12.6?'Draft ready<br>in 8 sec':'Sent '+fmt(M1)):(t>=10?'Draft ready<br>in 8 sec':''));
+ $('you').style.borderColor=B||t>=15?'#22d3ee':(t>=8.5?'#ff3b5c':'#374151');
+ $('you').style.boxShadow=B?'0 0 60px rgba(34,211,238,.45)':'none';
+ $('late').style.opacity=(t>=8.8&&t<9.3)?1:0;
+ // fix
+ if(B){
+  const d1=E(R(t,9.1,9.7));$('dot').style.opacity=t<9.1?0:(t<13.6?1:0);
+  if(t<10){place(160,350)}else if(t<13){place(160,350)}else{const p=E(R(t,12.9,13.7));const q=pt(p,[260,350],[620,350]);place(q[0],q[1])}
+  $('booked').style.opacity=t>=13.8?E(R(t,13.8,14.2)):0;
+  $('p2').setAttribute('opacity',0);
+ } else $('booked').style.opacity=0;
+ // approve press look
+ if(t>=11.9&&t<12.6){$('you').style.transform='scale('+(1-0.04*Math.sin(R(t,11.9,12.6)*Math.PI))+')'}else $('you').style.transform='none';
+ // captions
+ let cp='';for(const [a,b,tx] of CAPS)if(t>=a&&t<b){cp=tx;const k=E(R(t,a,a+0.25));$('capt').style.transform=`scale(${.9+.1*k})`;$('capt').style.opacity=k}
+ $('capt').innerHTML=cp;if(!cp)$('capt').style.opacity=0;
+ $('cta').style.opacity=t>=15?E(R(t,15,15.4)):0;
+}
+window.render=render;render(0);
+</script></body></html>
