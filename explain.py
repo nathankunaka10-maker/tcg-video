@@ -39,6 +39,28 @@ def build_voice(R, lines, out):
     natural speed, silence trimmed, then laid end to end with natural pauses. Nothing is sped up or cut.
     The animation is time-warped to the voice instead (see warp()).
     Returns (starts, T_real) in seconds, or None if no voice could be made."""
+    # Preferred: ONE take of the whole narration (natural flow and breathing between lines), then real word timings
+    # (faster-whisper, same helper the proof/story reels use) tell us where each line starts.
+    try:
+        full = ' '.join(l.strip() for l in lines)
+        if R.edge_tts(full, 'vo_full.wav'):
+            R.sh(['ffmpeg', '-y', '-i', 'vo_full.wav', '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,aresample=24000',
+                  '-ac', '1', 'vo_full_c.wav'])
+            d = dur('vo_full_c.wav'); Treal = round(BEATS[0][0] + d + 1.6, 2)
+            al = R.align_words('vo_full_c.wav', lines, d + 0.5)
+            if al:
+                _, wts = al
+                starts = [round(BEATS[0][0] + max(0.0, (w[0] if w else 0) - 0.06), 3) for w in wts]
+                starts[0] = BEATS[0][0]
+                if all(b > a + 0.3 for a, b in zip(starts, starts[1:])):
+                    a0 = int(BEATS[0][0] * 1000)
+                    R.sh(['ffmpeg', '-y', '-i', 'vo_full_c.wav', '-af', 'adelay=%d,apad=whole_dur=%.2f' % (a0, Treal),
+                          '-t', '%.2f' % Treal, '-ar', '24000', '-ac', '1', out])
+                    print('voice: one take, line starts from word timings', starts)
+                    return starts, Treal
+            print('voice: one-take alignment not usable, falling back to per-line clips')
+    except Exception as e:
+        print('voice: one-take failed, falling back to per-line clips:', e)
     clips = []
     for i, say in enumerate(lines):
         raw = 'beat%d.wav' % i
@@ -46,7 +68,7 @@ def build_voice(R, lines, out):
             return None
         clean = 'beat%d_c.wav' % i
         R.sh(['ffmpeg', '-y', '-i', raw, '-af',
-              'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=44100',
+              'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.12,areverse,aresample=44100',
               '-ac', '1', clean])
         clips.append((clean, dur(clean)))
     # pause before each line: short inside a story, longer where the story turns ("Too late." and "Same enquiry.")
