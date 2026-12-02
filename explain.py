@@ -90,7 +90,7 @@ def render_explain(d, R):
     R.make_post_cover(dd)
     fallback = (title + '\n\nSame enquiry, two outcomes. In the first, it waits until the morning. In the second, the reply is drafted in seconds and you approve it.\n\n'
                 'Example scenario, not a real business.\n\nComment AUDIT and I will show you where your enquiries get stuck.\n\n#thecopygrind3r #automation #smallbusiness #aiautomation')
-    cap = R.clean_caption(R.human_caption(dd, R.clean_caption(fallback)))
+    cap = R.clean_caption(fallback)  # 2 Dec 2026: the generic caption writer ignored the scenario and invented claims; this caption is fixed and true
     json.dump({'date': d.get('date'), 'id': d.get('id'), 'caption': cap, 'caption_l1': cap.split('\n')[0][:120], 'audio_mode': 'voice' if aud == 'mix.wav' else 'music',
                'duration': T, 'narrated': aud == 'mix.wav', 'ai_clip': False, 'music': globals().get('MUSIC_USED') or getattr(R, 'MUSIC_USED', None), 'mode': 'explain', 'scenario': s['id'],
                'hook_style': 'explain', 'point_style': 'diagram', 'cover': os.path.exists('out/cover.jpg'), 'word_synced': False}, open('out/meta.json', 'w'))
