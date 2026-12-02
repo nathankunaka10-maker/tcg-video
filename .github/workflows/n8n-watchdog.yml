@@ -1,0 +1,55 @@
+name: n8n-watchdog
+# 2 Dec 2026 audit: on 29 Nov n8n ran zero workflows for 14 hours and nothing noticed,
+# because every alert lives inside n8n. This job runs outside n8n (free on a public repo).
+# Every 15 min it checks the server answers. If it does not, it opens ONE GitHub issue
+# (GitHub emails Nathan), and closes it again when n8n is back.
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch: {}
+permissions:
+  issues: write
+concurrency:
+  group: n8n-watchdog
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check n8n
+        id: probe
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            h=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://natenathan.duckdns.org/healthz || true)
+            w=$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://natenathan.duckdns.org/webhook/watchdog-ping-404 || true)
+            echo "try $i healthz=$h webhook=$w"
+            if [ "$h" = "200" ] && { [ "$w" = "404" ] || [ "$w" = "200" ]; }; then ok=1; break; fi
+            sleep 30
+          done
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "detail=healthz $h, webhook $w" >> "$GITHUB_OUTPUT"
+      - name: Open or close the alert issue
+        uses: actions/github-script@v7
+        env:
+          OK: ${{ steps.probe.outputs.ok }}
+          DETAIL: ${{ steps.probe.outputs.detail }}
+        with:
+          script: |
+            const title = 'n8n server is DOWN (watchdog)';
+            const { data: open } = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', per_page: 50 });
+            const existing = open.find(i => i.title === title);
+            const now = new Date().toISOString();
+            if (process.env.OK === '1') {
+              if (existing) {
+                await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, body: 'Back up at ' + now + '. Closing.' });
+                await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: existing.number, state: 'closed' });
+              }
+              return;
+            }
+            if (!existing) {
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title, assignees: [context.repo.owner],
+                body: 'n8n at natenathan.duckdns.org did not answer 3 checks in a row (' + process.env.DETAIL + ') at ' + now + '.\n\nAll automations (outreach, calls page, content, alerts) are stopped while this is open.\n\nFix: SSH into the server the usual way (Oracle key in your Oracle server info folder) and run:\n\n```\ncd /home/ubuntu/n8n && sudo docker compose restart n8n\n```\n\nThis issue closes itself when n8n answers again.' });
+            }
+            core.setFailed('n8n down: ' + process.env.DETAIL);
