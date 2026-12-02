@@ -35,22 +35,50 @@ def dur(p):
     return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p]).decode().strip())
 
 def build_voice(R, lines, out):
-    """One TTS clip per beat, fitted into its window; returns True if a voice track was made."""
-    inputs, filt, labels = [], [], []
-    for i, ((a, b), say) in enumerate(zip(BEATS, lines)):
+    """2 Dec 2026 fix (Nathan: audio choppy and cut off, e.g. "drafted in s-"): each line is spoken IN FULL at its
+    natural speed, silence trimmed, then laid end to end with natural pauses. Nothing is sped up or cut.
+    The animation is time-warped to the voice instead (see warp()).
+    Returns (starts, T_real) in seconds, or None if no voice could be made."""
+    clips = []
+    for i, say in enumerate(lines):
         raw = 'beat%d.wav' % i
         if not R.edge_tts(say, raw):
-            return False
-        d, w = dur(raw), b - a
-        tempo = min(max(d / w, 1.0), 1.4) if d > w else 1.0
-        inputs += ['-i', raw]
-        filt.append('[%d:a]aresample=44100,atempo=%.3f,atrim=0:%.2f,adelay=%d|%d[b%d]' % (i, tempo, w, int(a * 1000), int(a * 1000), i))
-        labels.append('[b%d]' % i)
-    fc = ';'.join(filt) + ';' + ''.join(labels) + 'amix=inputs=%d:normalize=0:duration=longest[a]' % len(labels)
-    R.sh(['ffmpeg', '-y'] + inputs + ['-filter_complex', fc, '-map', '[a]', '-t', '%.2f' % T, '-ar', '24000', '-ac', '1', out])
-    return True
+            return None
+        clean = 'beat%d_c.wav' % i
+        R.sh(['ffmpeg', '-y', '-i', raw, '-af',
+              'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,aresample=44100',
+              '-ac', '1', clean])
+        clips.append((clean, dur(clean)))
+    # pause before each line: short inside a story, longer where the story turns ("Too late." and "Same enquiry.")
+    gaps = [0.25, 0.35, 0.3, 0.3, 0.6, 0.35, 0.55]
+    starts, cur = [], BEATS[0][0]
+    for i, (_, d) in enumerate(clips):
+        if i:
+            # never squash a scene below 60% of its designed length, so the picture does not rush
+            cur = max(cur + gaps[i], starts[-1] + 0.6 * (BEATS[i - 1][1] - BEATS[i - 1][0]))
+        starts.append(round(cur, 3)); cur += d
+    Treal = round(cur + 1.4, 2)  # let the CTA card breathe after the last word
+    inputs, filt, labels = [], [], []
+    for i, ((c, _), a) in enumerate(zip(clips, starts)):
+        inputs += ['-i', c]
+        filt.append('[%d:a]adelay=%d|%d[b%d]' % (i, int(a * 1000), int(a * 1000), i)); labels.append('[b%d]' % i)
+    fc = ';'.join(filt) + ';' + ''.join(labels) + 'amix=inputs=%d:normalize=0:duration=longest,apad=whole_dur=%.2f[a]' % (len(labels), Treal)
+    R.sh(['ffmpeg', '-y'] + inputs + ['-filter_complex', fc, '-map', '[a]', '-t', '%.2f' % Treal, '-ar', '24000', '-ac', '1', out])
+    return starts, Treal
 
-async def shoot(cfg):
+def warp(starts, Treal):
+    """Real time -> animation time. Knots: each beat's designed start maps to where its line really starts in the voice."""
+    kx = [0.0] + list(starts) + [Treal]
+    ky = [0.0] + [a for a, b in BEATS] + [T]
+    def f(x):
+        for j in range(len(kx) - 1):
+            if x <= kx[j + 1]:
+                span = kx[j + 1] - kx[j]
+                return ky[j] + (ky[j + 1] - ky[j]) * ((x - kx[j]) / span if span > 0 else 0)
+        return T
+    return f
+
+async def shoot_with(cfg, tw=None, Tr=T):
     from playwright.async_api import async_playwright
     shutil.rmtree('frames', ignore_errors=True); os.makedirs('frames')
     async with async_playwright() as p:
@@ -58,10 +86,14 @@ async def shoot(cfg):
         await pg.add_init_script('window.CFG=%s' % json.dumps(cfg))
         await pg.goto('file://' + os.path.abspath('explain_tpl.html'))
         fps = 30
-        for i in range(int(T * fps)):
-            await pg.evaluate('render(%f)' % (i / fps))
+        for i in range(int(Tr * fps)):
+            await pg.evaluate('render(%f)' % (tw(i / fps) if tw else i / fps))
             await pg.screenshot(path='frames/f%04d.jpg' % i, type='jpeg', quality=90)
         await b.close()
+
+async def shoot_safe(cfg):
+    clean = {k: v for k, v in cfg.items() if not k.startswith('_')}
+    await shoot_with(clean, cfg.get('_warp'), cfg.get('_T', T))
 
 def render_explain(d, R):
     os.makedirs('out', exist_ok=True)
@@ -72,16 +104,23 @@ def render_explain(d, R):
     beats = [{'a': a, 'b': b, 'cap': c[0]} for (a, b), c in zip(BEATS, sc)]
     cfg = {'msg': s['msg'], 'm0': s['m0'], 'm2': s['m2'], 'beats': beats}
     print('explainer reel:', s['id'], '|', hook)
-    asyncio.run(shoot(cfg))
-    aud = 'narr.wav' if build_voice(R, [c[1] for c in sc], 'narr.wav') else None
-    st0 = [a for a, b in BEATS]
+    vo = build_voice(R, [c[1] for c in sc], 'narr.wav')  # voice first, so the picture follows the voice
+    aud = 'narr.wav' if vo else None
+    if vo:
+        st0, Tr = vo
+        print('voice-led timing: starts', st0, 'length', Tr)
+    else:
+        st0, Tr = [a for a, b in BEATS], T
+    run_cfg = dict(cfg); run_cfg['_T'] = Tr
+    if vo: run_cfg['_warp'] = warp(st0, Tr)
+    asyncio.run(shoot_safe(run_cfg))
     if aud:
         try:
-            R.mix_voice_music(aud, T, 'mix.wav', st0); aud = 'mix.wav'
+            R.mix_voice_music(aud, Tr, 'mix.wav', st0); aud = 'mix.wav'
         except Exception as e:
             print('music under voice failed, voice only:', e)
     else:
-        R.pick_music(T, 'music.wav'); aud = 'music.wav'
+        R.pick_music(Tr, 'music.wav'); aud = 'music.wav'
     cmd = ['ffmpeg', '-y', '-framerate', str(R.FPS), '-i', 'frames/f%04d.jpg', '-i', aud, '-c:a', 'aac', '-b:a', '160k', '-shortest',
            '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', '-movflags', '+faststart', 'out/latest.mp4']
     R.sh(cmd)
@@ -92,6 +131,6 @@ def render_explain(d, R):
                 'Example scenario, not a real business.\n\nComment AUDIT and I will show you where your enquiries get stuck.\n\n#thecopygrind3r #automation #smallbusiness #aiautomation')
     cap = R.clean_caption(fallback)  # 2 Dec 2026: the generic caption writer ignored the scenario and invented claims; this caption is fixed and true
     json.dump({'date': d.get('date'), 'id': d.get('id'), 'caption': cap, 'caption_l1': cap.split('\n')[0][:120], 'audio_mode': 'voice' if aud == 'mix.wav' else 'music',
-               'duration': T, 'narrated': aud == 'mix.wav', 'ai_clip': False, 'music': globals().get('MUSIC_USED') or getattr(R, 'MUSIC_USED', None), 'mode': 'explain', 'scenario': s['id'],
+               'duration': Tr, 'narrated': aud == 'mix.wav', 'ai_clip': False, 'music': globals().get('MUSIC_USED') or getattr(R, 'MUSIC_USED', None), 'mode': 'explain', 'scenario': s['id'],
                'hook_style': 'explain', 'point_style': 'diagram', 'cover': os.path.exists('out/cover.jpg'), 'word_synced': False}, open('out/meta.json', 'w'))
-    print('rendered explainer', T)
+    print('rendered explainer', Tr)
