@@ -64,8 +64,8 @@ W12 floworxs process/proof reel (20s, received 20 Oct)
 
 Account lesson (floworxs + motiontheory): both are tiny accounts (6-7K followers) with 20x-100x follower reach on single reels. Reach comes from the idea and completion, not follower count. Every post sells the service by being a sample of it. Keep a one-handle end card and a single keyword call to action.
 
-OFFER FACTS (confirmed by Nathan 20 Oct): 1000 euros, one-off; live in 3 working days (Claude's chosen timeframe, Nathan builds it). Only these two facts may be stated publicly; no other prices, discounts, guarantees or results.
-W13 price and speed hook (from floworxs W12): "An estate agent asked what it costs to never miss an enquiry. I said 1000 euros, once, live in 3 working days." Over a screen recording of the real auto-reply. CTA: comment AUDIT. In rotation Thu 22 Oct.
+OFFER FACTS (updated by Nathan 8 Dec 2026, replaces 20 Oct): from 1,500 euros one-off (Build & Bounce) or from 397 euros a month with a 4-month minimum (Build & Maintain); live within 7 days of a yes (matches the site). Payment can be split (50/50 or 3 monthly payments). Only these facts may be stated publicly; no discounts, guarantees or results.
+W13 price and speed hook (from floworxs W12): "An estate agent asked what it costs to never miss an enquiry. I said 1,500 euros, once, live in 7 days." Over a screen recording of the real auto-reply. CTA: comment AUDIT. In rotation Thu 22 Oct.
 
 BATCH 24 Oct (5 videos + screenshots). Account facts from screenshots: ai.with.andrew (TikTok, 66.3K followers, 633K likes, top posts 350K / 255K / 150K / 143K views, all ~40-60s talking head + screen/b-roll); easyhive.ai carousel (4.2K likes, 5.8K comments, 6.3K shares, 7 slides); xzecreative (7.1K followers, reels only ~400-800 views, so a weak performer: copy nothing from its numbers); AI3E Reddit carousel.
 
