@@ -678,10 +678,37 @@ def guess_niche(spec):
 
 
 # ---------------------------------------------------------------- main
+STOP = set('a an and the for of to with in on your my kit pack toolkit system planner tracker template templates sheet log guide bundle printable & - and/or 1 2 3 5 10 20 solo small first time'.split())
+
+
+def _words(t):
+    return {w for w in re.findall(r'[a-z]+', (t or '').lower()) if w not in STOP and len(w) > 2}
+
+
+def too_close(idea, names):
+    # near-duplicates were slipping through (9 Dec: 'Letting Agent Tenant Move-In & Onboarding Kit' after 5 Dec's
+    # 'Letting Agent Move-In & Tenant Onboarding Kit'), so check overlap in code instead of trusting the prompt alone
+    a = _words(idea)
+    for n in names:
+        b = _words(n)
+        if a and b and len(a & b) / len(a | b) >= 0.5:
+            return n
+    return None
+
+
 def make_one(niche_key, existing):
     print('== niche', niche_key)
-    res = research(niche_key, existing)
+    names = [n for n in existing if not n.startswith('Free Starter')]
+    res = research(niche_key, '; '.join(names[-80:]))
     pick = res.get('pick') or (res.get('candidates') or [{}])[0]
+    dup = too_close(pick.get('idea'), names)
+    if dup:
+        print('pick too close to', dup)
+        alts = sorted([c for c in res.get('candidates') or [] if not too_close(c.get('idea'), names)], key=lambda c: -(c.get('score') or 0))
+        if not alts:
+            log({'status': 'rejected', 'title': pick.get('idea'), 'niche': niche_key, 'score': 0, 'note': 'duplicate of existing: ' + dup})
+            return None
+        pick = alts[0]
     print('pick:', pick.get('idea'), '|', pick.get('buyer'))
     spec = make_spec(pick, niche_key)
     g = grade(spec); print('grade', g.get('overall'), g.get('scores'))
@@ -746,7 +773,7 @@ def main():
     for i in range(count):
         k = os.environ.get('NICHE') or keys[(day + i) % len(keys)]
         try:
-            s = make_one(k, '; '.join(existing[-40:]))
+            s = make_one(k, existing)
             if s: existing.append(s)
         except Exception as e:
             print('FAILED', k, e); log({'status': 'error', 'niche': k, 'note': str(e)[:400]})
