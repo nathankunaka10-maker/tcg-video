@@ -440,11 +440,23 @@ def build_images(spec, pdf_path, folder):
         d.ellipse((60, y + 12, 76, y + 28), fill=CYAN)
         y = text_block(d, (96, y), s, font(30), INK, 840, max_lines=2) + 18
     im.save(os.path.join(folder, 'included.png')); out['included'] = 'included.png'
-    # pinterest 1000x1500
+    # pinterest 1000x1500: passive scrollers decide in a second, so one readable page of the real thing (checklist for a
+    # free starter, tracker for a kit) instead of three cropped pages starting with "How to use this kit"
+    free = 'free' in (spec.get('format_line') or '').lower()
+    want = next((p.get('title', '') for t in (('checklist', 'script') if free else ('tracker', 'checklist')) for p in spec['pages'] if p.get('type') == t), '')
+    hero, total = 3, int(re.search(r'Pages:\s+(\d+)', subprocess.run(['pdfinfo', pdf_path], capture_output=True, text=True).stdout).group(1))
+    for n in range(3, total + 1):
+        t = subprocess.run(['pdftotext', '-f', str(n), '-l', str(n), pdf_path, '-'], capture_output=True, text=True).stdout
+        if want and want[:40] in t[:400].replace('\n', ' '): hero = n; break
+    subprocess.run(['pdftoppm', '-png', '-singlefile', '-r', '110', '-f', str(hero), '-l', str(hero), pdf_path, os.path.join(folder, 'hero')], check=True)
     im = Image.new('RGB', (1000, 1500), NAVY); d = ImageDraw.Draw(im)
-    y = text_block(d, (60, 80), spec['title'], font(66, True), PAPER, 880, max_lines=4)
-    y = text_block(d, (60, y + 20), spec.get('summary', ''), font(34), CYAN, 880, max_lines=3)
-    fan(im, (90, y + 50, 980, 1400)); d.text((60, 1430), BRAND, font=font(30, True), fill=(203, 213, 225))
+    badge = 'FREE PRINTABLE' if free else 'PDF + SPREADSHEET'; bf = font(34, True)
+    d.rounded_rectangle((60, 60, 60 + d.textlength(badge, font=bf) + 48, 124), 12, fill=CYAN); d.text((84, 72), badge, font=bf, fill=NAVY)
+    y = text_block(d, (60, 156), spec.get('pin_headline') or spec['title'], font(70, True), PAPER, 880, max_lines=4) + 36
+    page = Image.open(os.path.join(folder, 'hero.png')).convert('RGB'); page = page.crop((0, int(page.height * 69 / 842), page.width, page.height)); page = page.resize((880, int(page.height * 880 / page.width)))
+    im.paste(page.crop((0, 0, 880, 1410 - y)), (60, y))
+    d.rectangle((0, 1410, 1000, 1500), fill=NAVY); d.text((60, 1436), BRAND, font=font(30, True), fill=(203, 213, 225))
+    os.remove(os.path.join(folder, 'hero.png'))
     im.save(os.path.join(folder, 'pin.png')); out['pin'] = 'pin.png'
     for f in pages: os.remove(os.path.join(folder, f))
     return out
@@ -568,9 +580,22 @@ def publish(spec, zip_path, base_url, niche_key):
     return pid, r['product'].get('short_url') or r['product'].get('url'), r['product'].get('published'), r.get('warning', '')
 
 
-def enable_drafts():
-    r = gum('/products', method='GET'); n = 0
-    for p in r.get('products', []) if r.get('success') else []:
+def all_products():
+    """Every product, following Gumroad pagination if it is used (the duplicate guard needs the full list)."""
+    out, args = [], {}
+    for _ in range(30):
+        r = gum('/products', args, method='GET')
+        if not r.get('success'): break
+        out += r.get('products', [])
+        m = re.search(r'[?&]page_key=([^&]+)', r.get('next_page_url') or '')
+        if not m: break
+        args = {'page_key': urllib.parse.unquote(m.group(1))}
+    return out
+
+
+def enable_drafts(products):
+    n = 0
+    for p in products:
         if not p.get('published') and p.get('files_count', 1) and 'thecopygrind3r' in (p.get('description') or ''):
             e = gum(f"/products/{p['id']}/enable", method='PUT')
             if e.get('success') and (e.get('product') or {}).get('published'): n += 1
@@ -603,7 +628,7 @@ def sampler_spec(spec):
                          {'heading': 'The spreadsheet', 'body': 'An .xlsx file (opens in Excel, Google Sheets or Numbers) with one tab per tracker and totals pre-built, so you can log everything digitally instead of on paper.'},
                          {'heading': 'Where to get it', 'body': f'Find the full kit in the thecopygrind3r store: {STORE}'}]}
     title = ('Free Starter: ' + spec['title'])[:90]
-    return {**spec, 'title': title, 'subtitle': 'Free sample: 2 real pages from the full kit', 'format_line': 'free printable PDF sample',
+    return {**spec, 'title': title, 'pin_headline': pick[1].get('title', '')[:70], 'subtitle': 'Free sample: 2 real pages from the full kit', 'format_line': 'free printable PDF sample',
             'how_to_use': ['Print the pages or fill them in on screen.', f"Start with '{pick[0].get('title', '')}' today.", 'Use the second page this week.', 'Get the full kit when you want the trackers and spreadsheet.'],
             'included': [f"{p.get('title', '')} (full page from the kit)" for p in pick] + ['A one-page overview of the full kit'],
             'summary': f"Free: 2 real pages from the {spec['title'][:70]}"[:140], 'pages': pick + [full]}
@@ -642,8 +667,10 @@ def make_sampler(spec, folder, slug, niche_key, full_url=''):
     print('sampler', 'published' if published else 'draft', url, r.get('warning', ''))
     log({'status': 'published' if published else 'draft', 'title': s['title'], 'niche': niche_key, 'score': 0, 'price_eur': 0,
          'url': url, 'product_id': pid, 'pin_image': base + 'pin.png', 'note': 'free starter sampler of ' + (full_url or spec['title']) + (' | ' + r.get('warning', '') if r.get('warning') else ''),
-         'pin_title': ('Free printable: ' + spec['title'])[:100],
-         'pin_description': (s['summary'] + '. Free download. ' + ' '.join('#' + t.replace(' ', '') for t in spec.get('tags', [])[:4]))[:480]})
+         # name the pages that are really inside (the old text called a guide + checklist a 'tracker')
+         'pin_title': ('Free Printable ' + s['pages'][1].get('title', spec['title']))[:100],
+         'pin_description': (f"Free 2-page printable PDF sample: {s['pages'][0].get('title', '')} and {s['pages'][1].get('title', '')}. From the {spec['title']}. "
+                             + ' '.join('#' + t.replace(' ', '') for t in spec.get('tags', [])[:4]))[:480]})
     return url
 
 
@@ -678,11 +705,16 @@ def guess_niche(spec):
 
 
 # ---------------------------------------------------------------- main
-STOP = set('a an and the for of to with in on your my kit pack toolkit system planner tracker template templates sheet log guide bundle printable & - and/or 1 2 3 5 10 20 solo small first time'.split())
+STOP = set('a an and the for of to with in on your my kit pack toolkit system planner tracker template templates sheet log guide bundle printable & - and/or 1 2 3 5 10 20 solo small first time independent freelance freelancer new form proces system automation'.split())
 
 
 def _words(t):
-    return {w for w in re.findall(r'[a-z]+', (t or '').lower()) if w not in STOP and len(w) > 2}
+    # singular forms, so 'coaches'/'coach' and 'trackers'/'tracker' match (7 near-identical kits slipped through 10-15 Dec)
+    out = set()
+    for w in re.findall(r'[a-z]+', (t or '').lower()):
+        w = re.sub(r'(ch|sh|x|ss)es$', r'\1', w); w = re.sub(r'ies$', 'y', w); w = re.sub(r'(?<!s)s$', '', w)
+        if w not in STOP and len(w) > 2: out.add(w)
+    return out
 
 
 def too_close(idea, names):
@@ -719,6 +751,10 @@ def make_one(niche_key, existing):
     if (g.get('overall') or 0) < 7:
         log({'status': 'rejected', 'title': spec.get('title'), 'niche': niche_key, 'score': g.get('overall'), 'note': '; '.join(g.get('fixes', [])[:5])})
         print('rejected by grader'); return None
+    dup = too_close(spec.get('title'), names)  # the writer can drift back to an existing title after the idea check
+    if dup:
+        log({'status': 'rejected', 'title': spec.get('title'), 'niche': niche_key, 'score': g.get('overall'), 'note': 'duplicate of existing: ' + dup})
+        print('final title too close to', dup); return None
     slug = slugify(spec['title']) + '-' + datetime.date.today().strftime('%m%d')
     folder = os.path.join(OUT, slug); os.makedirs(folder, exist_ok=True)
     pdf = os.path.join(folder, slug + '.pdf'); xlsx = os.path.join(folder, slug + '.xlsx')
@@ -763,8 +799,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     existing = []
     if TOKEN:
-        r = gum('/products', method='GET'); existing = [p['name'] for p in r.get('products', [])] if r.get('success') else []
-        print('enabled drafts:', enable_drafts())
+        products = all_products(); existing = [p['name'] for p in products]
+        print('existing products:', len(existing), '| enabled drafts:', enable_drafts(products))
     if os.environ.get('BACKFILL_SAMPLERS') == '1':
         print('samplers backfilled:', backfill_samplers(set(existing))); return
     keys = list(NICHES)
@@ -774,7 +810,7 @@ def main():
         k = os.environ.get('NICHE') or keys[(day + i) % len(keys)]
         try:
             s = make_one(k, existing)
-            if s: existing.append(s)
+            if s: existing.append(s.rsplit('-', 1)[0].replace('-', ' '))
         except Exception as e:
             print('FAILED', k, e); log({'status': 'error', 'niche': k, 'note': str(e)[:400]})
 

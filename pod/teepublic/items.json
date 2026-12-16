@@ -311,5 +311,131 @@
    "productivity humor",
    "coder shirt"
   ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-14/net-30-was-purely-theoretical/for-dark-shirts.png",
+  "folder": "net-30-was-purely-theoretical",
+  "title": "Net 30 Was Purely Theoretical",
+  "desc": "For freelancers and contractors who have watched a 30 day invoice turn into a season. A dry joke any self employed friend will feel.",
+  "main": "freelancer gift",
+  "tags": [
+   "freelancer shirt",
+   "invoice humor",
+   "accounting humor",
+   "self employed gift",
+   "contractor gift",
+   "small business owner",
+   "unpaid invoice",
+   "consultant gift",
+   "accounts payable",
+   "bookkeeper gift",
+   "solo founder",
+   "side hustle"
+  ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-10/urgent-on-friday-unread-on-monday/for-dark-shirts.png",
+  "folder": "urgent-on-friday-unread-on-monday",
+  "title": "Urgent On Friday Unread On Monday",
+  "desc": "For agency owners, designers and project managers who delivered by Friday night and heard nothing until midweek.",
+  "main": "project manager gift",
+  "tags": [
+   "agency owner",
+   "client humor",
+   "graphic designer gift",
+   "freelancer gift",
+   "deadline humor",
+   "office humor",
+   "account manager",
+   "creative director",
+   "work humor",
+   "copywriter gift",
+   "marketing humor",
+   "coworker gift"
+  ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-10/system-prompt-90-begging-10-json-format/for-dark-shirts.png",
+  "folder": "system-prompt-90-begging-10-json-format",
+  "title": "System Prompt: 90% Begging 10% JSON Format",
+  "desc": "For the prompt engineer whose instructions are part rules, part pleading for clean output. A gift every AI builder on the team will get.",
+  "main": "prompt engineer",
+  "tags": [
+   "ai engineer gift",
+   "ai humor",
+   "prompt engineering",
+   "machine learning gift",
+   "developer gift",
+   "programmer humor",
+   "data scientist gift",
+   "software engineer",
+   "ai developer",
+   "tech humor",
+   "coder gift",
+   "llm humor"
+  ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-10/my-workflow-canvas-looks-like-a-conspiracy-board/for-dark-shirts.png",
+  "folder": "my-workflow-canvas-looks-like-a-conspiracy-board",
+  "title": "My Workflow Canvas Looks Like A Conspiracy Board",
+  "desc": "For the no code builder whose automation has more strings between boxes than a detective wall.",
+  "main": "no code developer",
+  "tags": [
+   "workflow automation",
+   "automation engineer",
+   "automation humor",
+   "systems engineer",
+   "process automation",
+   "tech humor",
+   "programmer gift",
+   "low code developer",
+   "operations manager",
+   "conspiracy board",
+   "developer gift",
+   "it humor"
+  ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-10/http-429-you-are-testing-our-patience/for-dark-shirts.png",
+  "folder": "http-429-you-are-testing-our-patience",
+  "title": "HTTP 429 You Are Testing Our Patience",
+  "desc": "For developers who have hit the rate limit one request too many. Terminal style type for the API person on your team.",
+  "main": "backend developer",
+  "tags": [
+   "http status code",
+   "api developer",
+   "programmer humor",
+   "software engineer gift",
+   "web developer gift",
+   "error code",
+   "developer gift",
+   "rate limit",
+   "coding humor",
+   "devops engineer",
+   "sysadmin gift",
+   "computer science"
+  ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-14/added-a-node-to-check-the-node/for-dark-shirts.png",
+  "folder": "added-a-node-to-check-the-node",
+  "title": "Added A Node To Check The Node",
+  "desc": "For workflow builders who debug by adding one more step to inspect the last one. Then one more.",
+  "main": "automation engineer",
+  "tags": [
+   "workflow automation",
+   "debugging humor",
+   "no code developer",
+   "automation humor",
+   "data engineer gift",
+   "programmer gift",
+   "low code developer",
+   "tech humor",
+   "developer gift",
+   "software tester",
+   "process automation",
+   "coder gift"
+  ]
  }
 ]
