@@ -628,7 +628,7 @@ def sampler_spec(spec):
                          {'heading': 'The spreadsheet', 'body': 'An .xlsx file (opens in Excel, Google Sheets or Numbers) with one tab per tracker and totals pre-built, so you can log everything digitally instead of on paper.'},
                          {'heading': 'Where to get it', 'body': f'Find the full kit in the thecopygrind3r store: {STORE}'}]}
     title = ('Free Starter: ' + spec['title'])[:90]
-    return {**spec, 'title': title, 'pin_headline': pick[1].get('title', '')[:70], 'subtitle': 'Free sample: 2 real pages from the full kit', 'format_line': 'free printable PDF sample',
+    return {**spec, 'title': title, 'pin_headline': textwrap.shorten(pick[1].get('title', ''), 70, placeholder=''), 'subtitle': 'Free sample: 2 real pages from the full kit', 'format_line': 'free printable PDF sample',
             'how_to_use': ['Print the pages or fill them in on screen.', f"Start with '{pick[0].get('title', '')}' today.", 'Use the second page this week.', 'Get the full kit when you want the trackers and spreadsheet.'],
             'included': [f"{p.get('title', '')} (full page from the kit)" for p in pick] + ['A one-page overview of the full kit'],
             'summary': f"Free: 2 real pages from the {spec['title'][:70]}"[:140], 'pages': pick + [full]}
