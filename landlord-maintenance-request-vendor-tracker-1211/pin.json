@@ -1,0 +1,14 @@
+{
+ "pin_title": "Landlord Maintenance Request & Vendor Tracker",
+ "free": false,
+ "pages": [
+  "Property Maintenance Workflow Guide",
+  "New Maintenance Request Checklist",
+  "Maintenance Log",
+  "Vendor Directory",
+  "Summary tab",
+  "Vendor Work Order Template",
+  "Vendor Dispatch and Follow-Up Scripts",
+  "Maintenance Budget Review Worksheet"
+ ]
+}
