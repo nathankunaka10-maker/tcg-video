@@ -1,0 +1,58 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:A;src:url(assets/hours/archivo.woff2);font-weight:100 900}body{margin:0}</style><canvas id=c width=1080 height=1920></canvas><script>
+const x=c.getContext('2d'),W=1080,H=1920,BG='#EFEDE7',INK='#121212',SIG='#FF5A00',G1='#D6D3CA',G2='#77746C';
+const cl=v=>Math.max(0,Math.min(1,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const E=p=>{p=cl(p);let lo=0,hi=1,u=.5;for(let i=0;i<24;i++){u=(lo+hi)/2;const X=3*(1-u)**2*u*.7+3*(1-u)*u*u*.2+u**3;X<p?lo=u:hi=u}return 3*(1-u)*u*u+u**3};
+const sn=(t,end,d=.5)=>E((t-end+d)/d);
+let T=[];
+// Scenario (window.CFG): od = open days (0=Mon), o/c = opening/closing hour, d/h/m = when the message lands. All numbers are computed.
+const Q=Object.assign({od:[0,1,2,3,4],o:9,c:17,d:1,h:21,m:14,who:'A customer writes.',label:'Example: open Mon to Fri, 9 to 17'},window.CFG||{});
+const OPEN=Q.od.length*(Q.c-Q.o),SHUT=168-OPEN,D2=Q.d+1,NW=24-Q.h+Q.o,WAIT=(24-Q.h)*60-Q.m+Q.o*60,p2=n=>String(n).padStart(2,'0'),AT=p2(Q.h)+':'+p2(Q.m),RE=p2(Q.h+(Q.m==59))+':'+p2((Q.m+1)%60),NAMES=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+function txt(s,X,Y,size,w,col,t,a,b,id){ if(t<a-.5||t>b+.4)return; x.font=`${w} ${size}px A`;x.letterSpacing=(size>=80?-.025*size:0)+'px';const m=x.measureText(s).width,off=(1-sn(t,a))*size*1.15-sn(t,b+.35,.35)*size*1.15;
+ x.save();x.beginPath();x.rect(0,Y-size*.86,W,size*1.1);x.clip();x.fillStyle=col;x.fillText(s,X,Y+off);x.restore();x.letterSpacing='0px';
+ if(t>=a&&t<=b)T.push({id:id||s,text:s,x0:X,y0:Y-size,x1:X+m,y1:Y+size*.2})}
+const two=(p,q,t,a,b,cq=INK)=>{txt(p,72,370,96,650,INK,t,a,b);txt(q,72,482,96,800,cq,t,a+.12,b)};
+const X0=72,GW=936,Y0=740,RH=38,days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const open=(d,h)=>Q.od.includes(d)&&h>=Q.o&&h<Q.c;
+function grid(t){
+ if(t<1.95)return;
+ const z=sn(t,9,.6)*(1-sn(t,13.5,.6)); // re-flow
+ const wd=days.map((_,d)=>d==Q.d||d==D2?lerp(GW/7,GW/2,z):lerp(GW/7,0,z));let px=X0;const xs=wd.map(w=>{const r=px;px+=w;return r});
+ const out=sn(t,15.5,.6);
+ days.forEach((n,d)=>{const a=sn(t,2.3+d*.05,.5);if(wd[d]>70&&a>0&&out<.3){x.save();x.globalAlpha=1;x.beginPath();x.rect(0,690,W,38);x.clip();x.font='650 28px A';x.fillStyle=G2;x.fillText(n,xs[d]+2,718+(1-a)*40);x.restore()}
+  for(let h=0;h<24;h++){
+   const g=sn(t,2.3+d*.05+h*.025,.35);if(g<=0)continue;
+   const w=Math.max(0,wd[d]-8)*g;if(w<1)continue;let y=Y0+h*RH,hh=RH-5;
+   const c1=out*1; y+=hh*c1/2;hh*=1-c1; if(hh<.5)continue;
+   x.fillStyle=G1;x.fillRect(xs[d],y,w,hh);
+   if(open(d,h)){const o=sn(t,4.2+d*.1+(h-Q.o)*.025,.3);x.fillStyle=INK;x.fillRect(xs[d],y,w*o,hh)}
+   else{const dist=Math.hypot(d-Q.d,(h-Q.h)/3.4);const f=sn(t,13.7+dist*.1,.3);if(f>0&&!(d==Q.d&&h==Q.h)){x.fillStyle=SIG;x.fillRect(xs[d],y,w*f,hh)}}
+  }});
+ // enquiry: off-grid, linear arrival, lands at 9.0
+ if(t>6){const p=cl((t-6)/.75),tx=xs[Q.d],ty=Y0+Q.h*RH,w=wd[Q.d]-8,s=33;
+  const keep=1; let ex=lerp(W+40,tx,p),ey=lerp(ty-260,ty,p),ew=p<1?s:lerp(s,w,sn(t,7.1,.35)),eh=33;
+  if(out>0){ex=lerp(ex,72,out);ey=lerp(ey,640,out);ew=lerp(ew,150,out);eh=lerp(eh,150,out)}
+  x.fillStyle=SIG;x.fillRect(ex,ey,ew,eh);
+  // the wait, 12 cells
+  const n=cl((t-9.1)/1.4)*NW,cut=sn(t,11.35,.3);
+  for(let i=1;i<NW;i++){const f=cl(n-i+.0);if(f<=0)continue;const h=(Q.h+i)%24,d=Q.h+i<24?Q.d:D2;let y=Y0+h*RH,hh=33;y+=hh*cut/2;hh*=1-cut;if(hh>.4){x.fillStyle=SIG;x.fillRect(xs[d],y,(wd[d]-8)*f,hh)}}
+  if(t>10.9&&t<11.5){const k=E((t-10.9)/.25);x.fillStyle=INK;x.fillRect(0,Y0+(Q.o/2)*RH,W*k*(1-sn(t,11.5,.2)),6);x.fillRect(0,Y0+((Q.h+25)/2)*RH,W*k*(1-sn(t,11.5,.2)),6)}
+ }
+ if(z>.95){x.font='700 26px A';x.fillStyle='#fff';x.fillText(AT,xs[Q.d]+12,Y0+Q.h*RH+26);if(t>10.4)x.fillText(p2(Q.o)+':00  open',xs[D2]+12,Y0+Q.o*RH+26)}
+}
+window.DUR=19;window.render=t=>{T=[];x.textBaseline='alphabetic';x.fillStyle=BG;x.fillRect(0,0,W,H);
+ const w=sn(t,.5,.42);if(w<1){x.fillStyle=SIG;x.fillRect(0,0,W,H*(1-w))}
+ // hook (complete on frame 0)
+ const up=sn(t,2.15,.45);if(up<1){x.save();x.translate(0,-up*1500);x.fillStyle=INK;x.font='850 530px A';x.letterSpacing='-22px';x.fillText(String(SHUT),44,880);x.letterSpacing='-2.4px';x.font='650 96px A';x.fillText('hours a week,',72,1040);x.font='800 96px A';x.fillText('nobody picks up.',72,1152);x.letterSpacing='0px';x.restore();if(t<1.7)T.push({id:'h',text:'128 hours a week nobody picks up',x0:44,y0:450,x1:860,y1:1170})}
+ grid(t);
+ two('A week has','168 hours.',t,2.45,3.9);
+ two('You’re open','for '+OPEN+'.',t,4.4,5.8);
+ two(NAMES[Q.d]+', '+AT+'.',Q.who,t,6.75,8.45);
+ txt('Your first reply:',72,370,96,650,INK,t,9,11);
+ if(t>8.9&&t<11.5){const m=Math.round(cl((t-9.1)/1.4)*WAIT);txt(`${Math.floor(m/60)} h ${p2(m%60)} later.`,72,482,96,800,SIG,t,9.12,11,'cnt')}
+ two('Or a reply is ready','at '+RE+'.',t,11.85,13.2);
+ two('All '+SHUT+' hours,','covered.',t,13.8,15);
+ if(t>2.5&&t<15){x.font='600 28px A';x.fillStyle=G2;x.fillText(Q.label,72,604)}
+ if(t>15.2){txt('Who answers',72,950,136,650,INK,t,15.6,99);txt('yours?',72,1100,136,850,INK,t,15.72,99);const q=sn(t,16,.5);x.fillStyle=INK;x.fillRect(72,1190,820*q,4);txt('Comment AUDIT',72,1282,72,800,SIG,t,16.35,99);txt('thecopygrind3r',72,1352,40,650,G2,t,16.45,99)}
+};window.TEXTS=t=>{render(t);return T};
+Promise.all([600,650,700,800,850].map(w=>document.fonts.load(`${w} 90px A`))).then(()=>{render(0);window.READY=true});
+</script>

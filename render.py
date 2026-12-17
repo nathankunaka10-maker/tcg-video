@@ -531,7 +531,7 @@ if __name__ == '__main__':
     else:
         d = None
         mode = os.environ.get('MODE', '').strip().lower()
-        if mode == 'ad' or (mode not in ('daily', 'story', 'proof') and datetime.datetime.utcnow().weekday() in AD_DAYS):
+        if mode == 'ad' or (mode not in ('daily', 'story', 'proof', 'explain', 'hours') and datetime.datetime.utcnow().weekday() in AD_DAYS):
             try:
                 a = get(AD_FEED)
                 if a.get('scenes') and not a.get('skip'):
@@ -562,6 +562,15 @@ if __name__ == '__main__':
                 done = os.path.exists('out/latest.mp4') and os.path.exists('out/meta.json')
             except Exception as e:
                 import traceback; traceback.print_exc(); print('story reel not possible today, using a proof reel:', e)
+        # 17 Dec 2026: the hours reel takes turns with the explainer in the Wednesday slot (HOURS=off disables, MODE=hours forces).
+        if not done and (_m == 'hours' or (_m not in ('daily', 'story', 'proof', 'ad', 'explain') and datetime.datetime.utcnow().weekday() in EXPLAIN_DAYS and os.environ.get('HOURS', 'on') != 'off')):
+            try:
+                import hours
+                if _m == 'hours' or hours.turn(RECENT):
+                    hours.render_hours(d, sys.modules[__name__])
+                    done = os.path.exists('out/latest.mp4') and os.path.exists('out/meta.json')
+            except Exception as e:
+                import traceback; traceback.print_exc(); print('hours reel failed, using the explainer:', e)
         if not done and (_m == 'explain' or (_m not in ('daily', 'story', 'proof', 'ad') and datetime.datetime.utcnow().weekday() in EXPLAIN_DAYS and os.environ.get('EXPLAIN', 'on') != 'off')):
             try:
                 import explain
