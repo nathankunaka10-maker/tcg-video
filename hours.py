@@ -10,7 +10,7 @@ WEEK = [0, 1, 2, 3, 4]
 SCEN = [
     {'id': 'clinic', 'od': WEEK, 'o': 8, 'c': 17, 'd': 2, 'h': 20, 'm': 5, 'who': 'A patient writes.', 'label': 'Example: clinic, Mon to Fri, 8 to 17', 'cap': 'clinic'},
     {'id': 'agent', 'od': WEEK, 'o': 9, 'c': 18, 'd': 1, 'h': 21, 'm': 14, 'who': 'A buyer writes.', 'label': 'Example: estate agent, Mon to Fri, 9 to 18', 'cap': 'estate agent'},
-    {'id': 'trades', 'od': WEEK, 'o': 8, 'c': 17, 'd': 0, 'h': 19, 'm': 40, 'who': 'A homeowner writes.', 'label': 'Example: installer, Mon to Fri, 8 to 17', 'cap': 'installer'},
+    {'id': 'trades', 'od': WEEK, 'o': 8, 'c': 17, 'd': 0, 'h': 19, 'm': 40, 'who': 'A client writes.', 'label': 'Example: installer, Mon to Fri, 8 to 17', 'cap': 'installer'},
     {'id': 'salon', 'od': [1, 2, 3, 4, 5], 'o': 9, 'c': 18, 'd': 3, 'h': 22, 'm': 10, 'who': 'A new client writes.', 'label': 'Example: salon, Tue to Sat, 9 to 18', 'cap': 'salon'},
     {'id': 'office', 'od': WEEK, 'o': 9, 'c': 17, 'd': 1, 'h': 21, 'm': 14, 'who': 'A customer writes.', 'label': 'Example: open Mon to Fri, 9 to 17', 'cap': 'business'},
 ]
