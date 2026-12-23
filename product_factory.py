@@ -193,7 +193,10 @@ def grade(spec):
 def revise(spec, fixes):
     prompt = ("Apply ALL these fixes to the product spec and return the full improved spec as JSON with the same schema. Fixes:\n- "
               + '\n- '.join(fixes) + '\n\nSpec:\n' + json.dumps(spec))
-    return gemini(prompt, SYSTEM, temp=0.5)
+    out = gemini(prompt, SYSTEM, temp=0.5)
+    if isinstance(out, list):  # Gemini sometimes wraps the spec in a list (22 Dec: "'list' object has no attribute 'get'")
+        out = next((x for x in out if isinstance(x, dict)), None)
+    return out if isinstance(out, dict) and out.get('title') else spec  # a broken revise keeps the previous spec
 
 
 # ---------------------------------------------------------------- build: PDF
