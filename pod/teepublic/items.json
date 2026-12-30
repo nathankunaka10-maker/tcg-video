@@ -479,5 +479,47 @@
    "designer humor",
    "client humor"
   ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-24/scheduled-at-00-00-failed-at-00-00-01/for-dark-shirts.png",
+  "folder": "scheduled-at-00-00-failed-at-00-00-01",
+  "title": "Scheduled At 00:00 Failed At 00:00:01",
+  "desc": "For sysadmins, devops and automation builders who watched the midnight job start right on time and crash one second later.",
+  "main": "devops",
+  "tags": [
+   "devops engineer gift",
+   "sysadmin humor",
+   "cron job joke",
+   "terminal shirt",
+   "backend developer gift",
+   "programmer humor",
+   "server admin gift",
+   "automation engineer",
+   "debugging humor",
+   "software engineer gift",
+   "developer gift",
+   "tech humor"
+  ]
+ },
+ {
+  "url": "https://raw.githubusercontent.com/nathankunaka10-maker/tcg-video/pod-assets/2026-12-24/sent-at-2-14-am-subject-quick-question/for-dark-shirts.png",
+  "folder": "sent-at-2-14-am-subject-quick-question",
+  "title": "Sent At 2:14 AM Subject: Quick Question",
+  "desc": "For freelancers and agency people who know a 2 AM 'quick question' email is never quick.",
+  "main": "freelancer",
+  "tags": [
+   "freelancer gift",
+   "freelance designer gift",
+   "client email humor",
+   "graphic designer gift",
+   "copywriter gift",
+   "agency life",
+   "work from home humor",
+   "social media manager",
+   "marketing humor",
+   "small business humor",
+   "client humor",
+   "web designer gift"
+  ]
  }
 ]
