@@ -716,6 +716,7 @@ def _words(t):
     out = set()
     for w in re.findall(r'[a-z]+', (t or '').lower()):
         w = re.sub(r'(ch|sh|x|ss)es$', r'\1', w); w = re.sub(r'ies$', 'y', w); w = re.sub(r'(?<!s)s$', '', w)
+        w = {'agency': 'agent', 'agencie': 'agent', 'onboard': 'onboarding'}.get(w, w)
         if w not in STOP and len(w) > 2: out.add(w)
     return out
 
@@ -726,7 +727,11 @@ def too_close(idea, names):
     a = _words(idea)
     for n in names:
         b = _words(n)
-        if a and b and len(a & b) / len(a | b) >= 0.5:
+        if not (a and b): continue
+        i = len(a & b)
+        # 30 Dec: 'Small Agency Tenant Screening & Application Kit' slipped past 27 Dec's 'Tenant Screening Kit for
+        # Letting Agents' (Jaccard 0.29), so also catch two shared topic words covering half of the shorter title
+        if i / len(a | b) >= 0.5 or (i >= 2 and i / min(len(a), len(b)) >= 0.5):
             return n
     return None
 
